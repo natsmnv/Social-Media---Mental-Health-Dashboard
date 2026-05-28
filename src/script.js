@@ -64,36 +64,50 @@ function createDashboard() {
   bindInteractions();
 }
 
+function applyJitter(values, amount) {
+  return values.map((value) => value + (Math.random() - 0.5) * amount);
+}
+
 function renderScatter() {
   const div = document.getElementById("scatter");
 
-  const colors = chartData.mental;
-  const sizes = chartData.sleep.map((s) => s * 1.5);
-
-  const trace = {
+  const densityTrace = {
     x: chartData.usage,
     y: chartData.mental,
+    type: "histogram2dcontour",
+    colorscale: "Blues",
+    contours: {
+      coloring: "heatmap",
+    },
+    hoverinfo: "skip",
+    showscale: false,
+    ncontours: 18,
+    opacity: 0.55,
+  };
+
+  const scatterX = applyJitter(chartData.usage, 0.3);
+  const scatterY = applyJitter(chartData.mental, 0.25);
+
+  const trace = {
+    x: scatterX,
+    y: scatterY,
     mode: "markers",
     type: "scatter",
-
     customdata: chartData.ids,
-
     text: chartData.ids.map(
       (i) =>
         `Platform: ${chartData.platform[i]}<br>` +
         `Impact: ${chartData.impact[i]}<br>` +
         `Sleep: ${chartData.sleep[i]}h`,
     ),
-
     marker: {
-      color: colors,
+      color: chartData.mental,
       colorscale: "Viridis",
-      size: sizes,
-      opacity: 0.75,
-      line: { width: 1, color: "#1e293b" },
+      size: chartData.sleep.map((s) => 6 + (s - 6) * 0.4),
+      opacity: 0.45,
+      line: { width: 0.8, color: "#1e293b" },
       colorbar: { title: "Mental Score" },
     },
-
     hovertemplate:
       "%{text}<br>" + "Usage: %{x}h<br>" + "Mental: %{y}<extra></extra>",
   };
@@ -104,14 +118,13 @@ function renderScatter() {
     xaxis: {
       title: "Daily Social Media Usage (hours per day)",
     },
-
     yaxis: {
       title: "Mental Wellbeing Score (higher = better)",
     },
     transition: { duration: 400 },
   };
 
-  Plotly.react(div, [trace], layout, { responsive: true });
+  Plotly.react(div, [densityTrace, trace], layout, { responsive: true });
 
   div.on("plotly_selected", (e) => {
     const ids = e?.points?.map((p) => p.customdata);
@@ -254,7 +267,7 @@ function updateSelection(ids = []) {
   Plotly.restyle("scatter", {
     "marker.color": [colorArray],
     "marker.size": [sizeArray],
-  });
+  }, [1]);
 
   const selectedUsage = currentSelection.map((i) => chartData.usage[i]);
 
